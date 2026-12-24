@@ -25,7 +25,7 @@ curl http://127.0.0.1:5010/health
 
 Python's internal endpoint is `POST /api/convert/pdf-to-word`, uses the `file` field, and accepts `X-Service-Token`. The public API handles the translation; mobile clients must never contain this internal token.
 
-PDF-to-Word uses `pdf2docx` and PyMuPDF. Text is kept editable, including when a page has vector graphics: there is no whole-page rasterization. Scanned-only PDFs, encrypted PDFs, and PDFs over 300 pages are rejected. Mixed PDFs can contain image-only pages; no OCR is performed. Complex layouts can change during conversion.
+PDF-to-Word uses `pdf2docx` and PyMuPDF. Normal text PDFs keep text editable, including when a page has vector graphics: there is no whole-page rasterization. Scanned / image-only PDFs automatically fall back to an image-embedded DOCX where each page is rendered as a crisp JPEG inside a matching Word page (no OCR is performed). Encrypted PDFs and PDFs over 300 pages are rejected. Complex layouts can change during conversion.
 
 ## Local development
 
@@ -63,7 +63,7 @@ Set `CORS_ORIGINS` to comma-separated permitted web origins. Native mobile reque
 ## Limits and failure behavior
 
 - Input and output maximum: 30 MiB per file. Bun limits the complete HTTP body to 30 MiB + 64 KiB multipart overhead. Python bounds streamed bodies as well as saved upload bytes.
-- Default: 20 conversion requests per client per minute; 2 active public conversions; 1 active Python conversion. Excess requests return 429/503, not an unbounded queue.
+- Default: 60 conversion requests per client per minute; 6 active public conversions; 1 active Python conversion (configurable via `PYTHON_MAX_ACTIVE`). Excess requests return 429/503, not an unbounded queue.
 - Python timeout: 90 seconds. Bun upstream timeout: 110 seconds. A reverse proxy must allow at least 120 seconds and a body of at least 31 MiB.
 - Python conversion runs in a separate process. Timeouts kill and reap it. A Node client cancellation aborts its upstream request; Python work may continue until its own timeout, after which it is cleaned up.
 - Each Python job gets a unique temporary directory. Source files are removed on failure and output directories after the response is sent. No user-provided filenames are used as filesystem paths.

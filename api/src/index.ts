@@ -12,7 +12,7 @@ const handler = createApp({
   pythonToken: process.env.PYTHON_SERVICE_TOKEN,
   origins: (process.env.CORS_ORIGINS || 'http://localhost:8081').split(',').map(origin => origin.trim()).filter(Boolean),
   timeoutMs: positiveInt('CONVERSION_TIMEOUT_MS', 110000),
-  maxActive: positiveInt('MAX_ACTIVE_CONVERSIONS', 2), rateLimit: positiveInt('RATE_LIMIT_PER_MINUTE', 20),
+  maxActive: positiveInt('MAX_ACTIVE_CONVERSIONS', 6), rateLimit: positiveInt('RATE_LIMIT_PER_MINUTE', 60),
 });
 const server = Bun.serve({
   port, hostname: process.env.HOST || '127.0.0.1', maxRequestBodySize: MAX_BYTES + 65536, idleTimeout: 120,

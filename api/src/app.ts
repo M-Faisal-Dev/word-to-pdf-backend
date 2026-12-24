@@ -72,7 +72,7 @@ export function createApp(options: Options) {
       if (buckets.size >= 10000) return json('Server busy. Please retry shortly.', 503);
       bucket = { count: 0, reset: now + 60000 }; buckets.set(clientIp, bucket);
     }
-    if (++bucket.count > (options.rateLimit ?? 20)) return new Response(JSON.stringify({ error: 'Too many conversions. Retry after a minute.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((bucket.reset - now) / 1000)) } });
+    if (++bucket.count > (options.rateLimit ?? 60)) return new Response(JSON.stringify({ error: 'Too many conversions. Retry after a minute.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil((bucket.reset - now) / 1000)) } });
     if (active >= (options.maxActive ?? 2)) return json('Conversion server is busy. Please retry.', 503);
     active++;
     const controller = new AbortController();
@@ -114,7 +114,7 @@ export function createApp(options: Options) {
         const status = upstream.status;
         if (security && status === 403) throw new ApiError(403, 'Incorrect PDF password. Please try again.');
         if (security && status === 409) throw new ApiError(409, security === 'lock' ? 'This PDF is already password protected. Unlock it first.' : 'This PDF is not password protected.');
-        if ([400, 415, 422].includes(status)) throw new ApiError(422, security ? 'Cannot process this PDF. It may be damaged or exceed the page limit.' : rotate ? 'Cannot rotate this PDF. Check page numbers or whether the PDF is damaged or password protected.' : split ? 'Cannot split this PDF. Check page numbers or whether the PDF is damaged or password protected.' : compress ? 'Cannot compress this PDF. It may be damaged, password protected, or over the page limit.' : 'Cannot convert this document. It may be damaged, password protected, scanned, or unsupported.');
+        if ([400, 415, 422].includes(status)) throw new ApiError(422, security ? 'Cannot process this PDF. It may be damaged or exceed the page limit.' : rotate ? 'Cannot rotate this PDF. Check page numbers or whether the PDF is damaged or password protected.' : split ? 'Cannot split this PDF. Check page numbers or whether the PDF is damaged or password protected.' : compress ? 'Cannot compress this PDF. It may be damaged, password protected, or over the page limit.' : 'Cannot convert this document. It may be damaged, password protected, or unsupported.');
         if ([429, 503].includes(status)) throw new ApiError(503, 'Conversion service is busy. Please retry.');
         if (status === 504) throw new ApiError(504, 'Conversion timed out. Please retry.');
         throw new ApiError(502, 'Conversion service could not complete the request.');
